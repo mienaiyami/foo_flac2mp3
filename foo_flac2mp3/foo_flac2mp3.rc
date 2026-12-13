@@ -4,7 +4,7 @@
 LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 
 // Preferences > Tools > FLAC to MP3. Kept under ~285 DLU wide so it fits foobar2000's preferences pane.
-IDD_PREFERENCES DIALOGEX 0, 0, 285, 200
+IDD_PREFERENCES DIALOGEX 0, 0, 285, 262
 STYLE DS_SETFONT | WS_CHILD
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
@@ -18,12 +18,16 @@ BEGIN
     PUSHBUTTON      "Browse...",IDC_LAME_BROWSE,222,52,50,14
     LTEXT           "Empty = search PATH, then the foobar2000\\encoders folder.",IDC_STATIC,52,69,220,8
 
-    GROUPBOX        "After a successful conversion",IDC_STATIC,7,90,271,102
-    CONTROL         "Delete the source FLAC (moves it to the Recycle Bin)",IDC_DELETE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,15,103,255,10
-    CONTROL         "Replace FLAC with MP3 in foobar2000 playlists",IDC_FB_PLAYLISTS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,27,117,243,10
-    CONTROL         "Replace FLAC with MP3 in .m3u / .m3u8 files under:",IDC_M3U,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,27,131,243,10
-    EDITTEXT        IDC_MAIN_FOLDER,39,144,179,12,ES_AUTOHSCROLL
-    PUSHBUTTON      "Browse...",IDC_MAIN_BROWSE,222,143,50,14
-    CONTROL         "Keep a .bak copy of each changed playlist file",IDC_KEEP_BAK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,39,161,231,10
-    LTEXT           "Subfolders whose name starts with a dot are skipped.",IDC_STATIC,39,176,231,8
+    GROUPBOX        "Test conversion (FLAC kept)",IDC_STATIC,7,90,271,30
+    CONTROL         "Add the MP3 right after its FLAC in foobar2000 playlists",IDC_AB_ADD,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,15,103,255,10
+
+    GROUPBOX        "Replace FLAC / Keep MP3 / Keep FLAC",IDC_STATIC,7,127,271,128
+    CONTROL         "Ask for confirmation before deleting files",IDC_CONFIRM,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,15,140,255,10
+    CONTROL         "Update foobar2000 playlists (same position; Ctrl+Z undoes it)",IDC_FB_PLAYLISTS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,15,154,255,10
+    CONTROL         "Update .m3u / .m3u8 files under:",IDC_M3U,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,15,168,255,10
+    EDITTEXT        IDC_MAIN_FOLDER,27,181,191,12,ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...",IDC_MAIN_BROWSE,222,180,50,14
+    CONTROL         "Keep a .bak copy of each changed playlist file",IDC_KEEP_BAK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,27,198,243,10
+    LTEXT           "Subfolders whose name starts with a dot are skipped.",IDC_STATIC,27,212,243,8
+    LTEXT           "Files are deleted only after every track is processed and every playlist is updated. A FLAC goes to the Recycle Bin; an MP3 is deleted permanently.",IDC_STATIC,15,228,255,24
 END

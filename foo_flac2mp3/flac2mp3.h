@@ -3,16 +3,29 @@
 namespace flac2mp3 {
 	enum class Quality { CBR320, V0, V1, V2 };
 
-	// Snapshot of Preferences > Tools > FLAC to MP3, taken on the main thread when a conversion starts.
+	// What a conversion does with the source FLAC.
+	enum class Mode {
+		Test,      // FLAC kept: the MP3 is written next to it for comparison
+		Replace,   // after all tracks are converted, playlists switch to the MP3 and the FLAC goes to the Recycle Bin
+	};
+
+	// Which file of an existing FLAC/MP3 pair survives when a test is settled.
+	enum class Keep {
+		Mp3,    // FLAC goes to the Recycle Bin
+		Flac,   // MP3 is deleted permanently
+	};
+
+	// Snapshot of Preferences > Tools > FLAC to MP3, taken on the main thread when a command starts.
 	struct Settings {
 		bool overwrite = true;
-		bool deleteSource = false;
-		bool updateFoobarPlaylists = true;
-		bool updateM3uFiles = true;
-		bool keepBackup = false;   // write <playlist>.bak before changing a .m3u/.m3u8
-		pfc::string8 mainFolder;   // root scanned for .m3u/.m3u8; empty disables the rewrite
-		pfc::string8 lamePath;     // empty = search PATH, then <foobar2000>\encoders
-		unsigned threads = 0;      // 0 = one per CPU core
+		bool addMp3AfterFlac = true;        // test mode: insert the MP3 after its FLAC in foobar2000 playlists
+		bool confirmDelete = true;          // ask before any command that deletes files
+		bool updateFoobarPlaylists = true;  // replace/keep: switch entries in foobar2000 playlists
+		bool updateM3uFiles = true;         // replace/keep: switch entries in .m3u/.m3u8 files under mainFolder
+		bool keepBackup = false;            // write <playlist>.bak before changing a .m3u/.m3u8
+		pfc::string8 mainFolder;            // root scanned for .m3u/.m3u8; empty disables the rewrite
+		pfc::string8 lamePath;              // empty = search PATH, then <foobar2000>\encoders
+		unsigned threads = 0;               // 0 = one per CPU core
 	};
 
 	Settings LoadSettings();
@@ -23,6 +36,8 @@ namespace flac2mp3 {
 #else
 	inline void Trace(const char*) {}
 #endif
-	void RunConversion(metadb_handle_list_cref items, Quality quality);
+	const char* QualityName(Quality quality);
+	void RunConversion(metadb_handle_list_cref items, Quality quality, Mode mode);
+	void RunKeep(metadb_handle_list_cref items, Keep keep);
 	void ShowSettings();
 }

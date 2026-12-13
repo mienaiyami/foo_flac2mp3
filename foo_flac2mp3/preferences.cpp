@@ -13,22 +13,20 @@ namespace {
 	constexpr GUID guid_overwrite = { 0x5b072c9d, 0x8afa, 0x43cc, { 0x9d, 0xa5, 0xc6, 0x82, 0x34, 0xeb, 0x0b, 0x03 } };
 	constexpr GUID guid_threads = { 0xa58507b9, 0x416f, 0x4262, { 0xa0, 0xaf, 0x96, 0x7f, 0xc0, 0x3c, 0x9c, 0x9b } };
 	constexpr GUID guid_lamePath = { 0xd32b084c, 0xe682, 0x465e, { 0xae, 0xf6, 0xeb, 0xa1, 0x39, 0x2f, 0x38, 0xc3 } };
-	constexpr GUID guid_delete = { 0xe0f070a7, 0x6338, 0x4ef9, { 0x85, 0xf4, 0xa2, 0xd6, 0x7a, 0x79, 0xfc, 0xff } };
+	// guid_delete { e0f070a7-6338-4ef9-85f4-a2d67a79fcff } was 1.0's global "Delete the source FLAC"; the menu now picks per run.
+	constexpr GUID guid_addAfterFlac = { 0x46349a26, 0x2cfa, 0x40a1, { 0x9b, 0x2b, 0x86, 0xf1, 0x10, 0x5b, 0x29, 0x02 } };
+	constexpr GUID guid_confirm = { 0x2f1c3e57, 0x6a0d, 0x4b8e, { 0x9d, 0x41, 0x7e, 0x55, 0xc2, 0x18, 0xa3, 0x6b } };
 	constexpr GUID guid_fbPlaylists = { 0x3892079a, 0x770a, 0x49f8, { 0x89, 0x8a, 0xd4, 0x72, 0xfb, 0x85, 0x0f, 0x5c } };
 	constexpr GUID guid_m3u = { 0x9b05930c, 0x7a9e, 0x4f33, { 0x9c, 0x89, 0x64, 0x4c, 0x8e, 0x17, 0x9f, 0xa0 } };
 	constexpr GUID guid_mainFolder = { 0x7aa77fef, 0xef72, 0x4600, { 0x93, 0x2b, 0x1f, 0x30, 0x04, 0x63, 0x69, 0xb2 } };
 	constexpr GUID guid_keepBackup = { 0x3da0617c, 0x92e2, 0x42fd, { 0xb6, 0xfb, 0x7b, 0x12, 0x5f, 0x47, 0x8f, 0x8d } };
 
-	// Test builds (cl /DFLAC2MP3_TEST) default to deleting sources so the whole flow runs without Preferences clicks.
-#ifdef FLAC2MP3_TEST
-	constexpr bool kDefaultDelete = true;
-#else
-	constexpr bool kDefaultDelete = false;
-#endif
-
+	// Test builds (cl /DFLAC2MP3_TEST) skip confirmations so every command runs unattended from the command line.
 	flac2mp3::Settings Defaults() {
 		flac2mp3::Settings s;
-		s.deleteSource = kDefaultDelete;
+#ifdef FLAC2MP3_TEST
+		s.confirmDelete = false;
+#endif
 		return s;
 	}
 
@@ -37,7 +35,8 @@ namespace {
 	cfg_var_modern::cfg_bool cfg_overwrite(guid_overwrite, kDefaults.overwrite);
 	cfg_var_modern::cfg_int cfg_threads(guid_threads, kDefaults.threads);
 	cfg_var_modern::cfg_string cfg_lamePath(guid_lamePath, "");
-	cfg_var_modern::cfg_bool cfg_delete(guid_delete, kDefaults.deleteSource);
+	cfg_var_modern::cfg_bool cfg_addAfterFlac(guid_addAfterFlac, kDefaults.addMp3AfterFlac);
+	cfg_var_modern::cfg_bool cfg_confirm(guid_confirm, kDefaults.confirmDelete);
 	cfg_var_modern::cfg_bool cfg_fbPlaylists(guid_fbPlaylists, kDefaults.updateFoobarPlaylists);
 	cfg_var_modern::cfg_bool cfg_m3u(guid_m3u, kDefaults.updateM3uFiles);
 	cfg_var_modern::cfg_string cfg_mainFolder(guid_mainFolder, "");
@@ -45,7 +44,7 @@ namespace {
 
 	bool operator==(const flac2mp3::Settings& a, const flac2mp3::Settings& b) {
 		return a.overwrite == b.overwrite && a.threads == b.threads && a.lamePath == b.lamePath
-			&& a.deleteSource == b.deleteSource && a.updateFoobarPlaylists == b.updateFoobarPlaylists
+			&& a.addMp3AfterFlac == b.addMp3AfterFlac && a.confirmDelete == b.confirmDelete && a.updateFoobarPlaylists == b.updateFoobarPlaylists
 			&& a.updateM3uFiles == b.updateM3uFiles && a.mainFolder == b.mainFolder && a.keepBackup == b.keepBackup;
 	}
 
@@ -54,7 +53,8 @@ namespace {
 		s.overwrite = cfg_overwrite;
 		s.threads = static_cast<unsigned>(cfg_threads.get());
 		s.lamePath = cfg_lamePath.get();
-		s.deleteSource = cfg_delete;
+		s.addMp3AfterFlac = cfg_addAfterFlac;
+		s.confirmDelete = cfg_confirm;
 		s.updateFoobarPlaylists = cfg_fbPlaylists;
 		s.updateM3uFiles = cfg_m3u;
 		s.mainFolder = cfg_mainFolder.get();
@@ -79,7 +79,8 @@ namespace {
 			cfg_overwrite = s.overwrite;
 			cfg_threads = s.threads;
 			cfg_lamePath = s.lamePath;
-			cfg_delete = s.deleteSource;
+			cfg_addAfterFlac = s.addMp3AfterFlac;
+			cfg_confirm = s.confirmDelete;
 			cfg_fbPlaylists = s.updateFoobarPlaylists;
 			cfg_m3u = s.updateM3uFiles;
 			cfg_mainFolder = s.mainFolder;
@@ -98,7 +99,8 @@ namespace {
 			COMMAND_HANDLER_EX(IDC_LAME_PATH, EN_CHANGE, OnEdit)
 			COMMAND_HANDLER_EX(IDC_MAIN_FOLDER, EN_CHANGE, OnEdit)
 			COMMAND_HANDLER_EX(IDC_OVERWRITE, BN_CLICKED, OnEdit)
-			COMMAND_HANDLER_EX(IDC_DELETE, BN_CLICKED, OnEdit)
+			COMMAND_HANDLER_EX(IDC_AB_ADD, BN_CLICKED, OnEdit)
+			COMMAND_HANDLER_EX(IDC_CONFIRM, BN_CLICKED, OnEdit)
 			COMMAND_HANDLER_EX(IDC_FB_PLAYLISTS, BN_CLICKED, OnEdit)
 			COMMAND_HANDLER_EX(IDC_M3U, BN_CLICKED, OnEdit)
 			COMMAND_HANDLER_EX(IDC_KEEP_BAK, BN_CLICKED, OnEdit)
@@ -134,7 +136,8 @@ namespace {
 			s.overwrite = IsDlgButtonChecked(IDC_OVERWRITE) == BST_CHECKED;
 			s.threads = GetDlgItemInt(IDC_THREADS, nullptr, FALSE);
 			s.lamePath = uGetDlgItemText(*this, IDC_LAME_PATH);
-			s.deleteSource = IsDlgButtonChecked(IDC_DELETE) == BST_CHECKED;
+			s.addMp3AfterFlac = IsDlgButtonChecked(IDC_AB_ADD) == BST_CHECKED;
+			s.confirmDelete = IsDlgButtonChecked(IDC_CONFIRM) == BST_CHECKED;
 			s.updateFoobarPlaylists = IsDlgButtonChecked(IDC_FB_PLAYLISTS) == BST_CHECKED;
 			s.updateM3uFiles = IsDlgButtonChecked(IDC_M3U) == BST_CHECKED;
 			s.mainFolder = uGetDlgItemText(*this, IDC_MAIN_FOLDER);
@@ -148,7 +151,8 @@ namespace {
 			CheckDlgButton(IDC_OVERWRITE, s.overwrite ? BST_CHECKED : BST_UNCHECKED);
 			SetDlgItemInt(IDC_THREADS, s.threads, FALSE);
 			uSetDlgItemText(*this, IDC_LAME_PATH, s.lamePath);
-			CheckDlgButton(IDC_DELETE, s.deleteSource ? BST_CHECKED : BST_UNCHECKED);
+			CheckDlgButton(IDC_AB_ADD, s.addMp3AfterFlac ? BST_CHECKED : BST_UNCHECKED);
+			CheckDlgButton(IDC_CONFIRM, s.confirmDelete ? BST_CHECKED : BST_UNCHECKED);
 			CheckDlgButton(IDC_FB_PLAYLISTS, s.updateFoobarPlaylists ? BST_CHECKED : BST_UNCHECKED);
 			CheckDlgButton(IDC_M3U, s.updateM3uFiles ? BST_CHECKED : BST_UNCHECKED);
 			uSetDlgItemText(*this, IDC_MAIN_FOLDER, s.mainFolder);
@@ -156,12 +160,9 @@ namespace {
 			UpdateEnabled();
 		}
 
-		// Playlist options only apply when deleting; the folder and backup options only with the playlist-file option.
+		// The folder and backup options only apply with the playlist-file option.
 		void UpdateEnabled() {
-			const bool del = IsDlgButtonChecked(IDC_DELETE) == BST_CHECKED;
-			const bool m3u = del && IsDlgButtonChecked(IDC_M3U) == BST_CHECKED;
-			GetDlgItem(IDC_FB_PLAYLISTS).EnableWindow(del);
-			GetDlgItem(IDC_M3U).EnableWindow(del);
+			const bool m3u = IsDlgButtonChecked(IDC_M3U) == BST_CHECKED;
 			for (int id : { IDC_MAIN_FOLDER, IDC_MAIN_BROWSE, IDC_KEEP_BAK }) GetDlgItem(id).EnableWindow(m3u);
 		}
 
